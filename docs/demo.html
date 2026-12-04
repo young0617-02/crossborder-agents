@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crossborder Agents · 演示台</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121c2f;
+    --panel-2: #17243a;
+    --line: #24344f;
+    --text: #e8eefc;
+    --muted: #8fa3c8;
+    --accent: #4f8cff;
+    --accent-2: #22c55e;
+    --danger: #f97373;
+    --warn: #f6c453;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #17335f 0%, var(--bg) 55%);
+    color: var(--text); font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 28px; border-bottom: 1px solid var(--line);
+    background: rgba(11,18,32,.72); backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 2;
+  }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+  .brand span { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .health { font-size: 13px; color: var(--muted); }
+  .health.ok { color: var(--accent-2); }
+  .health.bad { color: var(--danger); }
+  main {
+    display: grid; grid-template-columns: 340px minmax(0, 1fr) 360px;
+    gap: 18px; padding: 22px 28px 40px; align-items: start;
+  }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .panel h2 { font-size: 15px; margin: 0 0 14px; color: #cfe0ff; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  textarea, select {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; font: inherit; font-size: 13px;
+  }
+  textarea { min-height: 86px; resize: vertical; line-height: 1.6; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button {
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+    padding: 9px 16px; border-radius: 9px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: #3b5b8f; }
+  button.primary { background: linear-gradient(180deg, #5b95ff, #3d73e8); border-color: #5b95ff; font-weight: 600; }
+  button.danger { color: #ffd7d7; border-color: #6b2b2b; background: #2a1719; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .hint { margin-top: 14px; font-size: 12px; line-height: 1.7; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 12px; }
+  .flow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .flow-head h2 { margin: 0; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.awaiting_approval { color: #ffe1a8; border-color: #6b5420; background: #2b2414; }
+  .badge.completed { color: #b6f3c8; border-color: #245c36; background: #10291a; }
+  .badge.rejected { color: #ffc4c4; border-color: #6b2b2b; background: #2a1719; }
+  .badge.running { color: #bcd4ff; border-color: #2d4f86; background: #152540; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { font-size: 12px; padding: 4px 9px; border-radius: 7px; background: #1b2c47; border: 1px solid #2a4166; color: #cfe0ff; }
+  .chip.done { border-color: #2b6b45; color: #b6f3c8; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 11px; padding: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; color: #a9c1ea; font-weight: 600; }
+  .card p { margin: 4px 0; font-size: 13px; line-height: 1.65; }
+  .card .label { color: var(--muted); font-size: 12px; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; word-break: break-all; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 26px 0; }
+  .approval-item { border: 1px solid var(--line); background: var(--panel-2); border-radius: 11px; padding: 13px; margin-bottom: 12px; }
+  .approval-item .head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .tag { font-size: 12px; color: #ffe1a8; background: #2b2414; border: 1px solid #6b5420; padding: 3px 8px; border-radius: 6px; }
+  pre {
+    margin: 8px 0 0; background: #0e1728; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px; font-size: 12px; color: #b9caea; overflow: auto; max-height: 190px;
+    font-family: Consolas, "Cascadia Mono", monospace; line-height: 1.55;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 26px; }
+  .step { color: var(--muted); font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Crossborder Agents <span>多 Agent 运营演示台</span></div>
+  <div id="health" class="health">正在连接服务…</div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>① 发起任务</h2>
+    <label for="goal">运营目标</label>
+    <textarea id="goal">帮我选品、分析数据并上架报活动</textarea>
+    <label for="market">目标市场</label>
+    <select id="market">
+      <option value="US">US · 美国</option>
+      <option value="EU">EU · 欧洲</option>
+    </select>
+    <div class="actions">
+      <button id="start" class="primary">发起任务</button>
+      <button id="reset" class="ghost">重置</button>
+    </div>
+    <div class="hint">
+      LLM 负责拆解、选品、标题定价与分析结论；<br />
+      写操作会暂停在人工审批，批准后才真正落库。
+    </div>
+    <div id="step" class="step">当前步骤：等待发起任务</div>
+  </section>
+
+  <section class="panel">
+    <div class="flow-head">
+      <h2>② 执行轨迹</h2>
+      <span id="status" class="badge">未开始</span>
+    </div>
+    <div id="task-meta" class="meta"></div>
+    <div id="cards" class="cards">
+      <div class="empty">发起任务后，这里会展示拆解步骤与各 Agent 产出</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="flow-head">
+      <h2>③ 人工审批</h2>
+      <button id="refresh" class="ghost">刷新待审</button>
+    </div>
+    <div id="approval-panel">
+      <div class="empty">暂无待审批动作</div>
+    </div>
+  </section>
+</main>
+
+<footer>FastAPI · LangGraph · MCP · Human-in-the-loop</footer>
+
+<script>
+const API = "http://127.0.0.1:9763";
+const $ = (selector) => document.querySelector(selector);
+let task = null;
+let pending = [];
+
+const STATUS_TEXT = {
+  idle: "未开始",
+  running: "执行中",
+  awaiting_approval: "待审批",
+  approved: "已批准",
+  rejected: "已拒绝",
+  completed: "已完成",
+};
+const STEP_TEXT = {
+  idle: "当前步骤：等待发起任务",
+  awaiting_approval: "当前步骤：等待人工审批",
+  rejected: "当前步骤：已拒绝，后续写操作终止",
+  completed: "当前步骤：全部动作已完成",
+};
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(API + path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  const body = await response.json().catch(() => ({ detail: response.statusText }));
+  if (!response.ok) throw new Error(body.detail || `HTTP ${response.status}`);
+  return body;
+}
+
+async function checkHealth() {
+  const el = $("#health");
+  try {
+    const body = await request("/health");
+    el.textContent = `服务正常 · v${body.version}`;
+    el.className = "health ok";
+  } catch (error) {
+    el.textContent = "服务未连接（请先启动 9763 端口）";
+    el.className = "health bad";
+  }
+}
+
+function card(title, rows) {
+  return `<article class="card"><h3>${title}</h3>${rows.join("")}</article>`;
+}
+
+function line(label, value) {
+  return `<p><span class="label">${label}：</span>${escapeHtml(value)}</p>`;
+}
+
+function render() {
+  const status = task?.status || "idle";
+  $("#status").textContent = STATUS_TEXT[status] || status;
+  $("#status").className = `badge ${status}`;
+  $("#step").textContent = STEP_TEXT[status] || "";
+
+  const meta = [];
+  if (task?.plan?.length) {
+    meta.push(...task.plan.map((step) => `<span class="chip">${escapeHtml(step)}</span>`));
+  }
+  $("#task-meta").innerHTML = meta.join("");
+
+  const cards = [];
+  if (task) {
+    cards.push(card("任务", [
+      line("task_id", task.task_id),
+      line("目标", task.goal || $("#goal").value),
+      line("市场", task.market || $("#market").value),
+    ]));
+    if (task.sourcing) {
+      cards.push(card("选品结论", [
+        line("类目", task.sourcing.category),
+        line("热度 / 增速", `${task.sourcing.gmv_index} / ${Math.round((task.sourcing.growth || 0) * 100)}%`),
+        line("决策理由", task.sourcing.reason),
+      ]));
+    }
+    if (task.analytics) {
+      cards.push(card("数据分析", [
+        line("头部类目", task.analytics.top_category),
+        line("周增速", `${Math.round((task.analytics.week_growth || 0) * 100)}%`),
+        line("分析结论", task.analytics.insight),
+      ]));
+    }
+    if (task.draft) {
+      const draftTitle = task.result?.listing ? "上架商品（已落地）" : "上架草稿（待审）";
+      cards.push(card(draftTitle, [
+        line("SKU", task.draft.sku),
+        line("标题", task.draft.title),
+        line("价格", `$${task.draft.price}`),
+      ]));
+    }
+    if (task.campaign) {
+      cards.push(card("活动选择", [
+        line("活动 ID", task.campaign.campaign_id),
+        line("活动名称", task.campaign.name || "-"),
+        line("流量指数", task.campaign.traffic_index ?? "-"),
+      ]));
+    }
+    if (task.result) {
+      const parts = [];
+      if (task.result.listing) parts.push(line("商品状态", task.result.listing.status));
+      if (task.result.campaign) parts.push(line("活动状态", task.result.campaign.status));
+      cards.push(card("落地结果", parts));
+    }
+    if (task.rejection_reason) {
+      cards.push(card("拒绝原因", [line("reason", task.rejection_reason)]));
+    }
+  }
+  $("#cards").innerHTML = cards.join("") || '<div class="empty">发起任务后，这里会展示拆解步骤与各 Agent 产出</div>';
+  renderApprovals();
+}
+
+function renderApprovals() {
+  const panel = $("#approval-panel");
+  if (!pending.length) {
+    panel.innerHTML = '<div class="empty">暂无待审批动作</div>';
+    return;
+  }
+  panel.innerHTML = pending.map((record) => `
+    <div class="approval-item" data-id="${record.id}">
+      <div class="head">
+        <span class="tag">${escapeHtml(record.action)}</span>
+        <span class="mono">${escapeHtml(record.tool)}</span>
+      </div>
+      <pre>${escapeHtml(JSON.stringify(record.arguments, null, 2))}</pre>
+      <div class="actions">
+        <button class="primary approve" data-id="${record.id}">通过</button>
+        <button class="danger reject" data-id="${record.id}">拒绝</button>
+      </div>
+    </div>
+  `).join("");
+  panel.querySelectorAll("button.approve").forEach((button) => {
+    button.onclick = () => decide(button.dataset.id, true);
+  });
+  panel.querySelectorAll("button.reject").forEach((button) => {
+    button.onclick = () => decide(button.dataset.id, false);
+  });
+}
+
+async function refreshApprovals() {
+  pending = await request("/api/approvals");
+  renderApprovals();
+}
+
+async function startTask() {
+  const start = $("#start");
+  start.disabled = true;
+  start.textContent = "执行中…";
+  try {
+    task = await request("/api/run", {
+      method: "POST",
+      body: JSON.stringify({ goal: $("#goal").value.trim(), market: $("#market").value }),
+    });
+    render();
+    await refreshApprovals();
+  } catch (error) {
+    alert(`发起失败：${error.message}`);
+  } finally {
+    start.disabled = false;
+    start.textContent = "发起任务";
+  }
+}
+
+async function decide(approvalId, approved) {
+  const buttons = document.querySelectorAll("button");
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const body = await request(`/api/approvals/${approvalId}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ approved, reason: approved ? "演示：核对无误" : "演示：拒绝" }),
+    });
+    task = body.task;
+    render();
+    await refreshApprovals();
+  } catch (error) {
+    alert(`审批失败：${error.message}`);
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+$("#start").onclick = startTask;
+$("#refresh").onclick = refreshApprovals;
+$("#reset").onclick = () => {
+  task = null;
+  pending = [];
+  render();
+};
+
+checkHealth();
+render();
+</script>
+</body>
+</html>
